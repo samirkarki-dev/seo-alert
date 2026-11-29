@@ -1,0 +1,38 @@
+name: seo-alerts
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub may delay runs by several minutes
+  workflow_dispatch:
+concurrency:
+  group: seo-alerts
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore state (seen posts) from the 'state' branch
+        run: |
+          git fetch origin state 2>/dev/null && git show FETCH_HEAD:seo_alerts.db > seo_alerts.db || echo "no state yet (first run)"
+      - name: Poll
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SEO_CONTACT: ${{ secrets.SEO_CONTACT }}
+        run: python seo_alerts.py --once -v
+      - name: Save state
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d=$(mktemp -d); cp seo_alerts.db "$d/"; cd "$d"
+          git init -q -b state; git add seo_alerts.db
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "state"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" state

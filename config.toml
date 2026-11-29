@@ -1,0 +1,40 @@
+[general]
+contact = "set-by-SEO_CONTACT-secret"      # goes into the User-Agent so site owners can reach you
+db_path = "seo_alerts.db"
+tick_seconds = 30
+max_age_hours = 48               # ignore feed items older than this
+alert_after_failures = 5         # push a "source is broken" alert after N failures in a row
+
+[ntfy]
+server = "https://ntfy.sh"
+# generate: python3 -c "import secrets; print('seo-' + secrets.token_urlsafe(16))"
+topic = "set-by-NTFY_TOPIC-secret"
+token = ""                       # optional tk_... (or set env NTFY_TOKEN)
+daily_budget = 150               # ntfy.sh allows 250/day; stay well under
+digest_threshold = 5             # more hits than this in one pass -> one digest message
+
+[match]
+require_question = true          # title must look like a question / problem
+include = [
+  "seo", "index*", "crawl*", "canonical*", "sitemap*", "robots.txt", "noindex",
+  "hreflang", "core web vitals", "search console", "structured data",
+  "schema markup", "rich result*", "backlink*", "rank*", "serp",
+  "meta description", "title tag*", "301", "redirect*", "duplicate content",
+  "thin content", "pagespeed", "traffic drop", "impressions", "sitelinks",
+]
+exclude = ["hiring", "guest post*", "buy backlinks", "we offer", "i will"]
+
+[[sources]]
+type = "discourse_rss"
+name = "shopify"
+interval_minutes = 10
+filter = "keywords"              # "keywords" or "all"
+feeds = ["https://community.shopify.com/latest.rss?order=created"]
+
+[[sources]]
+type = "google_help"
+name = "google-search-central"
+interval_minutes = 15
+filter = "all"                   # this whole community is SEO, so no keyword filter
+url = "https://support.google.com/webmasters/threads?hl=en"
+monotonic_ids = true             # ignore old threads that were merely bumped by a reply
